@@ -32,7 +32,8 @@ public class MainActivity extends Activity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private TextView timeView, dateView, dayView, tempView, conditionView, placeView, humidityView;
     private LinearLayout centerLayout;
-    private View analogView;
+    private View analogView, sevenView;
+    private String currentTime = "00:00:00";
     private int accentColor = Color.rgb(0, 196, 235);
     private int clockMode = 0; // 0 digital, 1 analog
     private int digitalStyle = 0; // 0 modern, 1 seven segment, 2 minimal
@@ -278,16 +279,55 @@ public class MainActivity extends Activity {
             timeView.setShadowLayer(dp(3), 0, 0, accentColor);
             timeView.setTextScaleX(1f);
         }
-        if (clockMode == 1) {
-            if (timeView.getParent() == centerLayout) centerLayout.removeView(timeView);
-            if (analogView.getParent() == null) centerLayout.addView(analogView, 0,
-                new LinearLayout.LayoutParams(0, dp(150), 1));
-        } else {
-            if (analogView.getParent() == centerLayout) centerLayout.removeView(analogView);
-            if (timeView.getParent() == null) centerLayout.addView(timeView, 0,
-                new LinearLayout.LayoutParams(0, dp(150), 1));
-        }
+        View active = clockMode == 1 ? analogView : (digitalStyle == 1 ? sevenView : timeView);
+        View[] faces = {timeView, sevenView, analogView};
+        for (View face : faces) if (face.getParent() == centerLayout) centerLayout.removeView(face);
+        centerLayout.addView(active, 0, new LinearLayout.LayoutParams(0, dp(150), 1));
         centerLayout.invalidate();
+    }
+
+    private class SevenSegmentView extends View {
+        private final Paint segmentPaint = new Paint(3);
+        private final int[][] map = {
+            {1,1,1,1,1,1,0},{0,1,1,0,0,0,0},{1,1,0,1,1,0,1},
+            {1,1,1,1,0,0,1},{0,1,1,0,0,1,1},{1,0,1,1,0,1,1},
+            {1,0,1,1,1,1,1},{1,1,1,0,0,0,0},{1,1,1,1,1,1,1},
+            {1,1,1,1,0,1,1}
+        };
+        SevenSegmentView() { super(MainActivity.this); }
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            String value = currentTime;
+            float h = Math.min(dp(clockSize) * 0.92f, getHeight() * 0.72f);
+            float digitW = h * 0.55f, gap = h * 0.10f, thick = Math.max(dp(2), h * 0.075f);
+            float total = digitW * 6 + gap * 7;
+            float x = (getWidth() - total) / 2f, y = (getHeight() - h) / 2f;
+            segmentPaint.setColor(accentColor); segmentPaint.setStyle(Paint.Style.FILL);
+            segmentPaint.setShadowLayer(dp(3), 0, 0, accentColor);
+            for (int i=0; i<value.length(); i++) {
+                char ch = value.charAt(i);
+                if (ch == ':') {
+                    float r = thick * 0.55f;
+                    canvas.drawCircle(x + r, y + h*0.34f, r, segmentPaint);
+                    canvas.drawCircle(x + r, y + h*0.70f, r, segmentPaint);
+                    x += gap + thick;
+                    continue;
+                }
+                int digit = ch - '0';
+                if (digit >= 0 && digit <= 9) drawDigit(canvas,x,y,digitW,h,thick,map[digit]);
+                x += digitW + gap;
+            }
+        }
+        private void drawDigit(Canvas c,float x,float y,float w,float h,float t,int[] on) {
+            float mid = y + h/2f;
+            float[][] seg = {
+                {x+t/2,y,x+w-t/2,y+t}, {x+w-t,y+t/2,x+w,mid-t/2},
+                {x+w-t,mid+t/2,x+w,y+h-t/2}, {x+t/2,y+h-t,x+w-t/2,y+h},
+                {x,y+mid/1f+t/2,x+t, y+h-t/2}, {x,y+t/2,x+t,mid-t/2},
+                {x+t/2,mid-t/2,x+w-t/2,mid+t/2}
+            };
+            for (int i=0;i<7;i++) if (on[i] == 1) c.drawRoundRect(seg[i][0],seg[i][1],seg[i][2],seg[i][3],t/2,t/2,segmentPaint);
+        }
     }
 
     private class AnalogClockView extends View {
