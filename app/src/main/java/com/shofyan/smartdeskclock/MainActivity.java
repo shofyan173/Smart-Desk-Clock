@@ -57,7 +57,6 @@ public class MainActivity extends Activity {
         buildScreen();
         enterImmersive();
         updateClock();
-        fetchWeather();
     }
 
     private void enterImmersive() {
