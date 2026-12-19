@@ -87,7 +87,7 @@ public class MainActivity extends Activity {
 
         LinearLayout center = new LinearLayout(this);
         center.setGravity(Gravity.CENTER);
-        center.setOrientation(LinearLayout.HORIZONTAL);
+        center.setOrientation(LinearLayout.VERTICAL);
         centerLayout = new LinearLayout(this);
         centerLayout.setGravity(Gravity.CENTER);
         centerLayout.setOrientation(LinearLayout.VERTICAL);
@@ -97,13 +97,13 @@ public class MainActivity extends Activity {
         timeView.setShadowLayer(dp(3), 0, 0, accentColor);
         analogView = new AnalogClockView();
         sevenView = new SevenSegmentView();
-        center.addView(centerLayout, new LinearLayout.LayoutParams(0, -1, 1));
+        center.addView(centerLayout, new LinearLayout.LayoutParams(-1, 0, 1));
         LinearLayout weather = new LinearLayout(this);
-        weather.setOrientation(LinearLayout.VERTICAL); weather.setGravity(Gravity.CENTER);
+        weather.setOrientation(LinearLayout.HORIZONTAL); weather.setGravity(Gravity.CENTER);
         tempView = text("--°C", 30, WHITE, true);
         conditionView = text("Memuat cuaca", 13, CYAN, false);
         weather.addView(tempView); weather.addView(conditionView);
-        center.addView(weather, new LinearLayout.LayoutParams(dp(112), -2));
+        center.addView(weather, new LinearLayout.LayoutParams(-1, dp(64)));
         root.addView(center, new LinearLayout.LayoutParams(-1, 0, 1));
         View divider = new View(this); divider.setBackgroundColor(CYAN);
         root.addView(divider, new LinearLayout.LayoutParams(-1, dp(1)));
@@ -144,6 +144,7 @@ public class MainActivity extends Activity {
         dayView.setText(new SimpleDateFormat("EEEE", new Locale("id", "ID")).format(now));
         if (analogView != null) analogView.invalidate();
         if (sevenView != null) sevenView.invalidate();
+        if (timeView != null && clockMode == 0 && digitalStyle != 1) fitDigitalText();
         handler.postDelayed(clockTask, 1000);
     }
     private final Runnable clockTask = this::updateClock;
@@ -295,6 +296,17 @@ public class MainActivity extends Activity {
         active.invalidate();
         centerLayout.requestLayout();
         centerLayout.invalidate();
+        if (active == timeView) fitDigitalText();
+    }
+
+    private void fitDigitalText() {
+        if (timeView == null || timeView.getWidth() <= 0) return;
+        Paint measure = new Paint(Paint.ANTI_ALIAS_FLAG);
+        measure.setTypeface(timeView.getTypeface());
+        measure.setTextSize(timeView.getTextSize());
+        float available = timeView.getWidth() - dp(16);
+        float width = measure.measureText(currentTime);
+        timeView.setTextScaleX(width > available ? available / width : 1f);
     }
 
     private class SevenSegmentView extends View {
@@ -309,7 +321,7 @@ public class MainActivity extends Activity {
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             String value = currentTime;
-            float h = Math.min(dp(clockSize) * 0.72f, getHeight() * 0.72f);
+            float h = Math.min(Math.min(dp(clockSize) * 0.72f, getHeight() * 0.72f), getWidth() / 4.1f);
             float digitW = h * 0.55f, gap = h * 0.07f, thick = Math.max(dp(2), h * 0.075f);
             float total = digitW * 6 + gap * 8 + thick * 2;
             float x = (getWidth() - total) / 2f, y = (getHeight() - h) / 2f;
