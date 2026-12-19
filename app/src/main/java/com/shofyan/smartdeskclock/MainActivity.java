@@ -1,0 +1,189 @@
+package com.shofyan.smartdeskclock;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.os.Handler;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public class MainActivity extends Activity {
+    private final int BG = Color.rgb(3, 7, 13), CYAN = Color.rgb(0, 196, 235), WHITE = Color.WHITE;
+    private final Handler handler = new Handler();
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private TextView timeView, dateView, dayView, tempView, conditionView, placeView, humidityView;
+    private int brightness = 30;
+    private String city = "Purbalingga";
+    private double latitude = -7.3881, longitude = 109.3637;
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
+        buildScreen();
+        enterImmersive();
+        updateClock();
+        fetchWeather();
+        handler.postDelayed(weatherTask, 30 * 60 * 1000L);
+    }
+
+    private void enterImmersive() {
+        getWindow().getDecorView().setSystemUiVisibility(
+            View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+    }
+
+    private void buildScreen() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER);
+        root.setPadding(dp(20), dp(12), dp(20), dp(12));
+        root.setBackgroundColor(BG);
+
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView brand = text("◷  SMART DESK CLOCK", 18, CYAN, true);
+        header.addView(brand, new LinearLayout.LayoutParams(0, dp(42), 1));
+        TextView settings = text("⚙", 25, WHITE, true);
+        settings.setGravity(Gravity.CENTER);
+        settings.setOnClickListener(v -> showSettings());
+        header.addView(settings, new LinearLayout.LayoutParams(dp(48), dp(42)));
+        root.addView(header);
+
+        LinearLayout center = new LinearLayout(this);
+        center.setGravity(Gravity.CENTER);
+        center.setOrientation(LinearLayout.HORIZONTAL);
+        timeView = text("00:00:00", 76, WHITE, true);
+        timeView.setGravity(Gravity.CENTER);
+        center.addView(timeView, new LinearLayout.LayoutParams(0, dp(150), 1));
+        View line = new View(this); line.setBackgroundColor(CYAN);
+        center.addView(line, new LinearLayout.LayoutParams(dp(2), dp(110)));
+        LinearLayout weather = new LinearLayout(this);
+        weather.setOrientation(LinearLayout.VERTICAL); weather.setGravity(Gravity.CENTER);
+        tempView = text("--°C", 34, WHITE, true);
+        conditionView = text("Memuat cuaca", 14, CYAN, false);
+        weather.addView(tempView); weather.addView(conditionView);
+        center.addView(weather, new LinearLayout.LayoutParams(dp(140), -2));
+        root.addView(center, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        View divider = new View(this); divider.setBackgroundColor(CYAN);
+        root.addView(divider, new LinearLayout.LayoutParams(-1, dp(1)));
+        LinearLayout dateRow = new LinearLayout(this);
+        dateRow.setGravity(Gravity.CENTER);
+        dateView = text("", 23, WHITE, true);
+        dayView = text("", 23, CYAN, true);
+        dateRow.addView(dateView);
+        dateRow.addView(text("  |  ", 20, CYAN, false));
+        dateRow.addView(dayView);
+        root.addView(dateRow, new LinearLayout.LayoutParams(-1, dp(65)));
+
+        View divider2 = new View(this); divider2.setBackgroundColor(Color.rgb(30, 75, 100));
+        root.addView(divider2, new LinearLayout.LayoutParams(-1, dp(1)));
+        LinearLayout footer = new LinearLayout(this);
+        footer.setGravity(Gravity.CENTER);
+        placeView = text(city, 15, CYAN, true);
+        humidityView = text("  •  Kelembapan --%  ", 14, WHITE, false);
+        footer.addView(placeView); footer.addView(humidityView);
+        footer.addView(text("•  LAYAR AKTIF", 13, CYAN, true));
+        root.addView(footer, new LinearLayout.LayoutParams(-1, dp(48)));
+        setContentView(root);
+    }
+
+    private TextView text(String value, float size, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(value); t.setTextColor(color); t.setTextSize(size);
+        t.setGravity(Gravity.CENTER); t.setIncludeFontPadding(false);
+        t.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
+        return t;
+    }
+
+    private void updateClock() {
+        Date now = new Date();
+        timeView.setText(new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(now));
+        dateView.setText(new SimpleDateFormat("dd MMMM yyyy", new Locale("id", "ID")).format(now));
+        dayView.setText(new SimpleDateFormat("EEEE", new Locale("id", "ID")).format(now));
+        handler.postDelayed(clockTask, 1000);
+    }
+    private final Runnable clockTask = this::updateClock;
+    private final Runnable weatherTask = this::fetchWeather;
+
+    private void fetchWeather() {
+        executor.execute(() -> {
+            HttpURLConnection connection = null;
+            try {
+                URL url = new URL("https://api.open-meteo.com/v1/forecast?latitude=" + latitude +
+                    "&longitude=" + longitude + "&current=temperature_2m,relative_humidity_2m,weather_code&timezone=Asia%2FBangkok");
+                connection = (HttpURLConnection) url.openConnection();
+                connection.setConnectTimeout(10000); connection.setReadTimeout(10000);
+                InputStream in = connection.getInputStream();
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buffer = new byte[4096]; int count;
+                while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
+                in.close();
+                JSONObject current = new JSONObject(out.toString("UTF-8")).getJSONObject("current");
+                final String temp = Math.round(current.getDouble("temperature_2m")) + "°C";
+                final String humidity = "  •  Kelembapan " + current.getInt("relative_humidity_2m") + "%  ";
+                final String condition = weatherText(current.getInt("weather_code"));
+                runOnUiThread(() -> { tempView.setText(temp); humidityView.setText(humidity); conditionView.setText(condition); placeView.setText(city); });
+            } catch (Exception e) {
+                runOnUiThread(() -> conditionView.setText("Cuaca perlu internet"));
+            } finally { if (connection != null) connection.disconnect(); }
+        });
+    }
+
+    private String weatherText(int code) {
+        if (code == 0) return "Cerah";
+        if (code <= 3) return "Berawan";
+        if (code <= 48) return "Berkabut";
+        if (code <= 67) return "Hujan";
+        if (code <= 77) return "Salju";
+        if (code <= 82) return "Hujan";
+        if (code <= 99) return "Badai";
+        return "Cuaca";
+    }
+
+    private void showSettings() {
+        LinearLayout box = new LinearLayout(this);
+        box.setPadding(dp(22), dp(12), dp(22), dp(4));
+        box.setOrientation(LinearLayout.VERTICAL);
+        TextView label = text("Kecerahan layar: " + brightness + "%", 16, WHITE, false);
+        SeekBar seek = new SeekBar(this); seek.setMax(100); seek.setProgress(brightness);
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar s, int p, boolean user) {
+                brightness = Math.max(5, p); label.setText("Kecerahan layar: " + brightness + "%"); setBrightness(brightness);
+            }
+            public void onStartTrackingTouch(SeekBar s) {}
+            public void onStopTrackingTouch(SeekBar s) {}
+        });
+        box.addView(label); box.addView(seek);
+        new AlertDialog.Builder(this).setTitle("Pengaturan jam").setView(box)
+            .setPositiveButton("Selesai", (d,w) -> enterImmersive()).show();
+    }
+
+    private void setBrightness(int value) {
+        WindowManager.LayoutParams params = getWindow().getAttributes();
+        params.screenBrightness = value / 100f;
+        getWindow().setAttributes(params);
+    }
+    private int dp(int value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
+    @Override protected void onResume() { super.onResume(); enterImmersive(); }
+    @Override protected void onDestroy() { super.onDestroy(); handler.removeCallbacksAndMessages(null); executor.shutdownNow(); }
+}
