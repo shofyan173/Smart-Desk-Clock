@@ -1,6 +1,7 @@
 package com.shofyan.smartdeskclock;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.app.AlertDialog;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -29,11 +30,16 @@ public class MainActivity extends Activity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private TextView timeView, dateView, dayView, tempView, conditionView, placeView, humidityView;
     private int brightness = 30;
+    private int clockSize = 92;
+    private SharedPreferences preferences;
     private String city = "Purbalingga";
     private double latitude = -7.3881, longitude = 109.3637;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        preferences = getSharedPreferences("clock_settings", MODE_PRIVATE);
+        brightness = preferences.getInt("brightness", 30);
+        clockSize = preferences.getInt("clock_size", 92);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
@@ -71,7 +77,8 @@ public class MainActivity extends Activity {
         LinearLayout center = new LinearLayout(this);
         center.setGravity(Gravity.CENTER);
         center.setOrientation(LinearLayout.HORIZONTAL);
-        timeView = text("00:00:00", 76, WHITE, true);
+        timeView = text("00:00:00", clockSize, WHITE, true);
+        timeView.setSingleLine(true);
         timeView.setGravity(Gravity.CENTER);
         center.addView(timeView, new LinearLayout.LayoutParams(0, dp(150), 1));
         View line = new View(this); line.setBackgroundColor(CYAN);
@@ -164,16 +171,38 @@ public class MainActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setPadding(dp(22), dp(12), dp(22), dp(4));
         box.setOrientation(LinearLayout.VERTICAL);
-        TextView label = text("Kecerahan layar: " + brightness + "%", 16, WHITE, false);
-        SeekBar seek = new SeekBar(this); seek.setMax(100); seek.setProgress(brightness);
-        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+        TextView sizeLabel = text("Ukuran angka jam: " + clockSize + " sp", 16, WHITE, false);
+        SeekBar sizeSeek = new SeekBar(this);
+        sizeSeek.setMax(70);
+        sizeSeek.setProgress(clockSize - 50);
+        sizeSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar s, int p, boolean user) {
-                brightness = Math.max(5, p); label.setText("Kecerahan layar: " + brightness + "%"); setBrightness(brightness);
+                clockSize = 50 + p;
+                sizeLabel.setText("Ukuran angka jam: " + clockSize + " sp");
+                timeView.setTextSize(clockSize);
+                preferences.edit().putInt("clock_size", clockSize).apply();
             }
             public void onStartTrackingTouch(SeekBar s) {}
             public void onStopTrackingTouch(SeekBar s) {}
         });
-        box.addView(label); box.addView(seek);
+        TextView brightnessLabel = text("Kecerahan layar: " + brightness + "%", 16, WHITE, false);
+        SeekBar brightnessSeek = new SeekBar(this);
+        brightnessSeek.setMax(100);
+        brightnessSeek.setProgress(brightness);
+        brightnessSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar s, int p, boolean user) {
+                brightness = Math.max(5, p);
+                brightnessLabel.setText("Kecerahan layar: " + brightness + "%");
+                setBrightness(brightness);
+                preferences.edit().putInt("brightness", brightness).apply();
+            }
+            public void onStartTrackingTouch(SeekBar s) {}
+            public void onStopTrackingTouch(SeekBar s) {}
+        });
+        box.addView(sizeLabel);
+        box.addView(sizeSeek);
+        box.addView(brightnessLabel);
+        box.addView(brightnessSeek);
         new AlertDialog.Builder(this).setTitle("Pengaturan jam").setView(box)
             .setPositiveButton("Selesai", (d,w) -> enterImmersive()).show();
     }
