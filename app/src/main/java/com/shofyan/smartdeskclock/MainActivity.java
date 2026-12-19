@@ -58,7 +58,6 @@ public class MainActivity extends Activity {
         enterImmersive();
         updateClock();
         fetchWeather();
-        handler.postDelayed(weatherTask, 30 * 60 * 1000L);
     }
 
     private void enterImmersive() {
@@ -171,7 +170,11 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> { tempView.setText(temp); humidityView.setText(humidity); conditionView.setText(condition); placeView.setText(city); });
             } catch (Exception e) {
                 runOnUiThread(() -> conditionView.setText("Cuaca perlu internet"));
-            } finally { if (connection != null) connection.disconnect(); }
+            } finally {
+                if (connection != null) connection.disconnect();
+                // Retry periodically so weather recovers after internet becomes available.
+                handler.postDelayed(weatherTask, 5 * 60 * 1000L);
+            }
         });
     }
 
@@ -394,6 +397,12 @@ public class MainActivity extends Activity {
         getWindow().setAttributes(params);
     }
     private int dp(int value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
-    @Override protected void onResume() { super.onResume(); enterImmersive(); }
+    @Override protected void onResume() {
+        super.onResume();
+        enterImmersive();
+        // Refresh immediately when the app returns to foreground.
+        handler.removeCallbacks(weatherTask);
+        fetchWeather();
+    }
     @Override protected void onDestroy() { super.onDestroy(); handler.removeCallbacksAndMessages(null); executor.shutdownNow(); }
 }
