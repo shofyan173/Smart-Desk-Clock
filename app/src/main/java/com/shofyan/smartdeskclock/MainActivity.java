@@ -139,7 +139,8 @@ public class MainActivity extends Activity {
 
     private void updateClock() {
         Date now = new Date();
-        timeView.setText(new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(now));
+        currentTime = new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(now);
+        timeView.setText(currentTime);
         dateView.setText(new SimpleDateFormat("dd MMMM yyyy", new Locale("id", "ID")).format(now));
         dayView.setText(new SimpleDateFormat("EEEE", new Locale("id", "ID")).format(now));
         if (analogView != null) analogView.invalidate();
