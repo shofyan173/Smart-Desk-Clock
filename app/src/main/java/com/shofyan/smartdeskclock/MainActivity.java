@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.SharedPreferences;
 import android.app.AlertDialog;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
@@ -29,6 +31,11 @@ public class MainActivity extends Activity {
     private final Handler handler = new Handler();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private TextView timeView, dateView, dayView, tempView, conditionView, placeView, humidityView;
+    private LinearLayout centerLayout;
+    private View analogView;
+    private int accentColor = Color.rgb(0, 196, 235);
+    private int clockMode = 0; // 0 digital, 1 analog
+    private int digitalStyle = 0; // 0 modern, 1 seven segment, 2 minimal
     private int brightness = 30;
     private int clockSize = 92;
     private SharedPreferences preferences;
@@ -40,6 +47,9 @@ public class MainActivity extends Activity {
         preferences = getSharedPreferences("clock_settings", MODE_PRIVATE);
         brightness = preferences.getInt("brightness", 30);
         clockSize = preferences.getInt("clock_size", 92);
+        accentColor = preferences.getInt("accent_color", Color.rgb(0, 196, 235));
+        clockMode = preferences.getInt("clock_mode", 0);
+        digitalStyle = preferences.getInt("digital_style", 0);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
@@ -81,6 +91,8 @@ public class MainActivity extends Activity {
         timeView.setSingleLine(true);
         timeView.setGravity(Gravity.CENTER);
         center.addView(timeView, new LinearLayout.LayoutParams(0, dp(150), 1));
+        analogView = new AnalogClockView();
+        applyClockAppearance();
         View line = new View(this); line.setBackgroundColor(CYAN);
         center.addView(line, new LinearLayout.LayoutParams(dp(2), dp(110)));
         LinearLayout weather = new LinearLayout(this);
@@ -174,7 +186,7 @@ public class MainActivity extends Activity {
         TextView sizeLabel = text("Ukuran angka jam: " + clockSize + " sp", 16, WHITE, false);
         SeekBar sizeSeek = new SeekBar(this);
         sizeSeek.setMax(70);
-        sizeSeek.setProgress(clockSize - 50);
+        sizeSeek.setProgress(Math.max(0, Math.min(70, clockSize - 50)));
         sizeSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar s, int p, boolean user) {
                 clockSize = 50 + p;
@@ -199,12 +211,117 @@ public class MainActivity extends Activity {
             public void onStartTrackingTouch(SeekBar s) {}
             public void onStopTrackingTouch(SeekBar s) {}
         });
-        box.addView(sizeLabel);
-        box.addView(sizeSeek);
-        box.addView(brightnessLabel);
-        box.addView(brightnessSeek);
+        box.addView(sizeLabel); box.addView(sizeSeek);
+        box.addView(brightnessLabel); box.addView(brightnessSeek);
+        addSettingButton(box, "Jenis jam: " + (clockMode == 0 ? "Digital" : "Analog"), () ->
+            chooseOption("Jenis jam", new String[]{"Digital", "Analog"}, clockMode, value -> {
+                clockMode = value; preferences.edit().putInt("clock_mode", value).apply();
+                applyClockAppearance();
+            }));
+        addSettingButton(box, "Tampilan digital: " + digitalStyleName(), () ->
+            chooseOption("Tampilan jam digital", new String[]{"Modern", "Seven Segment", "Minimalis"}, digitalStyle, value -> {
+                digitalStyle = value; preferences.edit().putInt("digital_style", value).apply();
+                applyClockAppearance();
+            }));
+        addSettingButton(box, "Warna tema", () -> {
+            String[] names = {"Biru cyan", "Hijau neon", "Ungu", "Merah", "Oranye", "Putih"};
+            int[] colors = {Color.rgb(0,196,235), Color.rgb(0,230,118), Color.rgb(180,100,255),
+                Color.rgb(255,75,85), Color.rgb(255,165,0), Color.WHITE};
+            new AlertDialog.Builder(this).setTitle("Pilih warna tema").setItems(names, (d, which) -> {
+                accentColor = colors[which];
+                preferences.edit().putInt("accent_color", accentColor).apply();
+                applyClockAppearance();
+            }).show();
+        });
         new AlertDialog.Builder(this).setTitle("Pengaturan jam").setView(box)
             .setPositiveButton("Selesai", (d,w) -> enterImmersive()).show();
+    }
+
+    private interface ChoiceAction { void onChoice(int value); }
+
+    private void chooseOption(String title, String[] items, int selected, ChoiceAction action) {
+        new AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(items, selected, (dialog, which) -> {
+            dialog.dismiss(); action.onChoice(which); showSettings();
+        }).setNegativeButton("Batal", null).show();
+    }
+
+    private void addSettingButton(LinearLayout box, String label, Runnable action) {
+        TextView button = text(label + "   ›", 16, accentColor, true);
+        button.setGravity(Gravity.CENTER_VERTICAL);
+        button.setPadding(dp(4), dp(10), dp(4), dp(10));
+        button.setOnClickListener(v -> action.run());
+        box.addView(button, new LinearLayout.LayoutParams(-1, dp(48)));
+    }
+
+    private String digitalStyleName() {
+        return digitalStyle == 1 ? "Seven Segment" : digitalStyle == 2 ? "Minimalis" : "Modern";
+    }
+
+    private void applyClockAppearance() {
+        if (timeView == null || centerLayout == null) return;
+        timeView.setTextColor(accentColor);
+        dateView.setTextColor(accentColor);
+        dayView.setTextColor(accentColor);
+        conditionView.setTextColor(accentColor);
+        placeView.setTextColor(accentColor);
+        timeView.setTextSize(clockSize);
+        if (digitalStyle == 1) {
+            timeView.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            timeView.setShadowLayer(dp(2), 0, 0, accentColor);
+            timeView.setTextScaleX(1.12f);
+        } else if (digitalStyle == 2) {
+            timeView.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+            timeView.setShadowLayer(0, 0, 0, Color.TRANSPARENT);
+            timeView.setTextScaleX(0.92f);
+        } else {
+            timeView.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+            timeView.setShadowLayer(dp(3), 0, 0, accentColor);
+            timeView.setTextScaleX(1f);
+        }
+        if (clockMode == 1) {
+            if (timeView.getParent() == centerLayout) centerLayout.removeView(timeView);
+            if (analogView.getParent() == null) centerLayout.addView(analogView, 0,
+                new LinearLayout.LayoutParams(0, dp(150), 1));
+        } else {
+            if (analogView.getParent() == centerLayout) centerLayout.removeView(analogView);
+            if (timeView.getParent() == null) centerLayout.addView(timeView, 0,
+                new LinearLayout.LayoutParams(0, dp(150), 1));
+        }
+        centerLayout.invalidate();
+    }
+
+    private class AnalogClockView extends View {
+        private final Paint paint = new Paint(3);
+        AnalogClockView() { super(MainActivity.this); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float cx = getWidth() / 2f, cy = getHeight() / 2f;
+            float radius = Math.min(getWidth(), getHeight()) * 0.39f;
+            paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(dp(2));
+            paint.setColor(accentColor); canvas.drawCircle(cx, cy, radius, paint);
+            for (int i = 0; i < 60; i++) {
+                double a = Math.PI * i / 30.0;
+                float outer = radius - dp(3);
+                float inner = radius - (i % 5 == 0 ? dp(12) : dp(6));
+                paint.setStrokeWidth(i % 5 == 0 ? dp(2) : dp(1));
+                canvas.drawLine(cx + (float)Math.sin(a)*inner, cy - (float)Math.cos(a)*inner,
+                    cx + (float)Math.sin(a)*outer, cy - (float)Math.cos(a)*outer, paint);
+            }
+            java.util.Calendar c = java.util.Calendar.getInstance();
+            float sec = c.get(java.util.Calendar.SECOND);
+            float min = c.get(java.util.Calendar.MINUTE) + sec/60f;
+            float hour = (c.get(java.util.Calendar.HOUR_OF_DAY)%12) + min/60f;
+            drawHand(canvas,cx,cy,radius*0.48f,hour/6f,dp(4),accentColor);
+            drawHand(canvas,cx,cy,radius*0.70f,min/30f,dp(3),WHITE);
+            drawHand(canvas,cx,cy,radius*0.78f,sec/30f,dp(1),Color.RED);
+            paint.setStyle(Paint.Style.FILL); paint.setColor(accentColor);
+            canvas.drawCircle(cx,cy,dp(4),paint);
+        }
+        private void drawHand(Canvas canvas,float cx,float cy,float length,float angle,float width,int color) {
+            double a = Math.PI * angle;
+            paint.setColor(color); paint.setStrokeWidth(width); paint.setStrokeCap(Paint.Cap.ROUND);
+            canvas.drawLine(cx,cy,cx+(float)Math.sin(a)*length,cy-(float)Math.cos(a)*length,paint);
+        }
     }
 
     private void setBrightness(int value) {
