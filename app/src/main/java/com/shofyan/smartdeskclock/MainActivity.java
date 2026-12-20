@@ -70,22 +70,38 @@ public class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
-        root.setPadding(dp(20), dp(12), dp(20), dp(12));
-        root.setBackgroundColor(BG);
+        root.setPadding(dp(22), dp(18), dp(22), dp(18));
+        android.graphics.drawable.GradientDrawable backdrop = new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            new int[]{Color.rgb(7, 17, 31), Color.rgb(10, 29, 48), Color.rgb(4, 10, 20)});
+        root.setBackground(backdrop);
 
+        // Header: compact branding and a clearly separated settings control.
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView brand = text("◷  SMART DESK CLOCK", 18, CYAN, true);
-        header.addView(brand, new LinearLayout.LayoutParams(0, dp(42), 1));
-        TextView settings = text("⚙", 25, WHITE, true);
-        settings.setGravity(Gravity.CENTER);
+        header.setPadding(dp(4), dp(2), dp(4), dp(14));
+        LinearLayout brandBlock = new LinearLayout(this);
+        brandBlock.setOrientation(LinearLayout.VERTICAL);
+        TextView brand = text("SMART DESK CLOCK", 17, WHITE, true);
+        brand.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+        TextView tagline = text("WAKTU • TANGGAL • CUACA", 9, Color.rgb(125, 164, 190), true);
+        tagline.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+        brandBlock.addView(brand);
+        brandBlock.addView(tagline);
+        header.addView(brandBlock, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView settings = text("⚙  SETELAN", 12, WHITE, true);
+        settings.setPadding(dp(15), dp(10), dp(15), dp(10));
+        settings.setBackground(rounded(Color.rgb(23, 48, 68), Color.rgb(47, 91, 119), 24));
         settings.setOnClickListener(v -> showSettings());
-        header.addView(settings, new LinearLayout.LayoutParams(dp(48), dp(42)));
-        root.addView(header);
+        header.addView(settings, new LinearLayout.LayoutParams(-2, -2));
+        root.addView(header, new LinearLayout.LayoutParams(-1, -2));
 
-        LinearLayout center = new LinearLayout(this);
-        center.setGravity(Gravity.CENTER);
-        center.setOrientation(LinearLayout.VERTICAL);
+        // Main clock card. Existing digital, analog and seven-segment faces remain intact.
+        LinearLayout clockCard = new LinearLayout(this);
+        clockCard.setOrientation(LinearLayout.VERTICAL);
+        clockCard.setGravity(Gravity.CENTER);
+        clockCard.setPadding(dp(12), dp(12), dp(12), dp(12));
+        clockCard.setBackground(rounded(Color.rgb(14, 32, 49), Color.rgb(32, 75, 101), 28));
         centerLayout = new LinearLayout(this);
         centerLayout.setGravity(Gravity.CENTER);
         centerLayout.setOrientation(LinearLayout.VERTICAL);
@@ -95,36 +111,63 @@ public class MainActivity extends Activity {
         timeView.setShadowLayer(dp(3), 0, 0, accentColor);
         analogView = new AnalogClockView();
         sevenView = new SevenSegmentView();
-        center.addView(centerLayout, new LinearLayout.LayoutParams(-1, 0, 1));
-        LinearLayout weather = new LinearLayout(this);
-        weather.setOrientation(LinearLayout.HORIZONTAL); weather.setGravity(Gravity.CENTER);
-        tempView = text("--°C", 30, WHITE, true);
-        conditionView = text("Memuat cuaca", 13, CYAN, false);
-        weather.addView(tempView); weather.addView(conditionView);
-        center.addView(weather, new LinearLayout.LayoutParams(-1, dp(64)));
-        root.addView(center, new LinearLayout.LayoutParams(-1, 0, 1));
-        View divider = new View(this); divider.setBackgroundColor(CYAN);
-        root.addView(divider, new LinearLayout.LayoutParams(-1, dp(1)));
+        clockCard.addView(centerLayout, new LinearLayout.LayoutParams(-1, 0, 1));
+
         LinearLayout dateRow = new LinearLayout(this);
         dateRow.setGravity(Gravity.CENTER);
-        dateView = text("", 23, WHITE, true);
-        dayView = text("", 23, CYAN, true);
+        dateRow.setPadding(0, dp(8), 0, dp(4));
+        dateView = text("", 19, WHITE, true);
+        dayView = text("", 19, accentColor, true);
         dateRow.addView(dateView);
-        dateRow.addView(text("  |  ", 20, CYAN, false));
+        dateRow.addView(text("   •   ", 15, Color.rgb(102, 147, 176), false));
         dateRow.addView(dayView);
-        root.addView(dateRow, new LinearLayout.LayoutParams(-1, dp(65)));
+        clockCard.addView(dateRow, new LinearLayout.LayoutParams(-1, dp(38)));
+        root.addView(clockCard, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        View divider2 = new View(this); divider2.setBackgroundColor(Color.rgb(30, 75, 100));
-        root.addView(divider2, new LinearLayout.LayoutParams(-1, dp(1)));
-        LinearLayout footer = new LinearLayout(this);
-        footer.setGravity(Gravity.CENTER);
-        placeView = text(city, 15, CYAN, true);
-        humidityView = text("  •  Kelembapan --%  ", 14, WHITE, false);
-        footer.addView(placeView); footer.addView(humidityView);
-        footer.addView(text("•  LAYAR AKTIF", 13, CYAN, true));
-        root.addView(footer, new LinearLayout.LayoutParams(-1, dp(48)));
+        // Weather information in a distinct, readable panel.
+        LinearLayout weatherCard = new LinearLayout(this);
+        weatherCard.setGravity(Gravity.CENTER_VERTICAL);
+        weatherCard.setPadding(dp(18), dp(10), dp(18), dp(10));
+        weatherCard.setBackground(rounded(Color.rgb(17, 43, 62), Color.rgb(37, 91, 119), 22));
+        LinearLayout weatherInfo = new LinearLayout(this);
+        weatherInfo.setOrientation(LinearLayout.VERTICAL);
+        weatherInfo.setGravity(Gravity.CENTER_VERTICAL);
+        tempView = text("--°C", 29, WHITE, true);
+        tempView.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+        conditionView = text("Memuat informasi cuaca…", 12, Color.rgb(145, 199, 221), false);
+        conditionView.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+        conditionView.setMaxLines(2);
+        weatherInfo.addView(tempView);
+        weatherInfo.addView(conditionView);
+        weatherCard.addView(weatherInfo, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout weatherMeta = new LinearLayout(this);
+        weatherMeta.setOrientation(LinearLayout.VERTICAL);
+        weatherMeta.setGravity(Gravity.CENTER_VERTICAL | Gravity.RIGHT);
+        placeView = text(city, 13, accentColor, true);
+        placeView.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        humidityView = text("Kelembapan --%", 11, WHITE, false);
+        humidityView.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        weatherMeta.addView(placeView);
+        weatherMeta.addView(humidityView);
+        weatherCard.addView(weatherMeta, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams weatherParams = new LinearLayout.LayoutParams(-1, dp(82));
+        weatherParams.topMargin = dp(14);
+        root.addView(weatherCard, weatherParams);
+
+        TextView footer = text("●  LAYAR AKTIF     •     PEMBARUAN CUACA OTOMATIS", 10,
+            Color.rgb(111, 157, 183), true);
+        footer.setPadding(0, dp(12), 0, 0);
+        root.addView(footer, new LinearLayout.LayoutParams(-1, dp(32)));
         setContentView(root);
         applyClockAppearance();
+    }
+
+    private android.graphics.drawable.GradientDrawable rounded(int color, int stroke, int radiusDp) {
+        android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+        shape.setColor(color);
+        shape.setCornerRadius(dp(radiusDp));
+        shape.setStroke(dp(1), stroke);
+        return shape;
     }
 
     private TextView text(String value, float size, int color, boolean bold) {
