@@ -218,7 +218,12 @@ public class MainActivity extends Activity {
                 final String temp = Math.round(current.getDouble("temperature_2m")) + "°C";
                 final String humidity = "  •  Kelembapan " + current.getInt("relative_humidity_2m") + "%  ";
                 final String condition = weatherText(current.getInt("weather_code"));
-                runOnUiThread(() -> { tempView.setText(temp); humidityView.setText(humidity); conditionView.setText(condition); placeView.setText(city); });
+                runOnUiThread(() -> {
+                    tempView.setText(temp); humidityView.setText(humidity); conditionView.setText(condition); placeView.setText(city);
+                    preferences.edit().putString("widget_temp", temp).putString("widget_condition", condition)
+                        .putString("widget_humidity", humidity).apply();
+                    ClockWidgetProvider.updateAll(MainActivity.this);
+                });
             } catch (Exception e) {
                 // Show a useful diagnostic instead of incorrectly blaming every failure on internet.
                 final String detail = e.getClass().getSimpleName() +
@@ -227,6 +232,10 @@ public class MainActivity extends Activity {
                     conditionView.setText("Gagal cuaca: " + detail);
                     tempView.setText("--°C");
                     humidityView.setText("  •  Kelembapan --%  ");
+                    preferences.edit().putString("widget_temp", "--°C")
+                        .putString("widget_condition", "Cuaca belum tersedia")
+                        .putString("widget_humidity", "Kelembapan --%").apply();
+                    ClockWidgetProvider.updateAll(MainActivity.this);
                 });
             } finally {
                 if (connection != null) connection.disconnect();
