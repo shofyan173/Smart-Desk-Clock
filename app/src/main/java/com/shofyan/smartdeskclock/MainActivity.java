@@ -156,7 +156,16 @@ public class MainActivity extends Activity {
                 URL url = new URL("https://api.open-meteo.com/v1/forecast?latitude=" + latitude +
                     "&longitude=" + longitude + "&current=temperature_2m,relative_humidity_2m,weather_code&timezone=Asia%2FBangkok");
                 connection = (HttpURLConnection) url.openConnection();
-                connection.setConnectTimeout(10000); connection.setReadTimeout(10000);
+                connection.setRequestMethod("GET");
+                connection.setRequestProperty("Accept", "application/json");
+                connection.setRequestProperty("User-Agent", "SmartDeskClock/1.0 (Android)");
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(15000);
+                connection.setUseCaches(false);
+                int responseCode = connection.getResponseCode();
+                if (responseCode != HttpURLConnection.HTTP_OK) {
+                    throw new java.io.IOException("HTTP " + responseCode);
+                }
                 InputStream in = connection.getInputStream();
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                 byte[] buffer = new byte[4096]; int count;
@@ -168,7 +177,14 @@ public class MainActivity extends Activity {
                 final String condition = weatherText(current.getInt("weather_code"));
                 runOnUiThread(() -> { tempView.setText(temp); humidityView.setText(humidity); conditionView.setText(condition); placeView.setText(city); });
             } catch (Exception e) {
-                runOnUiThread(() -> conditionView.setText("Cuaca perlu internet"));
+                // Show a useful diagnostic instead of incorrectly blaming every failure on internet.
+                final String detail = e.getClass().getSimpleName() +
+                    (e.getMessage() == null ? "" : ": " + e.getMessage());
+                runOnUiThread(() -> {
+                    conditionView.setText("Gagal cuaca: " + detail);
+                    tempView.setText("--°C");
+                    humidityView.setText("  •  Kelembapan --%  ");
+                });
             } finally {
                 if (connection != null) connection.disconnect();
                 // Retry periodically so weather recovers after internet becomes available.
