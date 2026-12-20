@@ -8,9 +8,10 @@
         android:format12Hour="HH:mm" android:textColor="#00C4EB"
         android:textSize="42sp" android:fontFamily="sans-serif-light"
         android:includeFontPadding="false"/>
-    <TextView android:id="@+id/widget_date" android:layout_width="wrap_content"
+    <TextClock android:id="@+id/widget_date" android:layout_width="wrap_content"
         android:layout_height="wrap_content" android:layout_marginTop="5dp"
-        android:text="Hari, tanggal" android:textColor="#FFFFFF" android:textSize="13sp"/>
+        android:format24Hour="EEEE, dd MMMM yyyy" android:format12Hour="EEEE, dd MMMM yyyy"
+        android:textColor="#FFFFFF" android:textSize="13sp"/>
     <TextView android:id="@+id/widget_weather" android:layout_width="wrap_content"
         android:layout_height="wrap_content" android:layout_marginTop="10dp"
         android:text="--°C • Cuaca belum tersedia" android:textColor="#00C4EB" android:textSize="13sp"/>
