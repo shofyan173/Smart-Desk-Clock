@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center" android:padding="16dp"
+    android:background="#000000">
+    <TextClock android:id="@+id/widget_time" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:format24Hour="HH:mm"
+        android:format12Hour="HH:mm" android:textColor="#00C4EB"
+        android:textSize="42sp" android:fontFamily="sans-serif-light"
+        android:includeFontPadding="false"/>
+    <TextView android:id="@+id/widget_date" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:layout_marginTop="5dp"
+        android:text="Hari, tanggal" android:textColor="#FFFFFF" android:textSize="13sp"/>
+    <TextView android:id="@+id/widget_weather" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:layout_marginTop="10dp"
+        android:text="--°C • Cuaca belum tersedia" android:textColor="#00C4EB" android:textSize="13sp"/>
+    <TextView android:id="@+id/widget_humidity" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:layout_marginTop="3dp"
+        android:text="Kelembapan --%" android:textColor="#AAAAAA" android:textSize="11sp"/>
+</LinearLayout>
