@@ -12,6 +12,9 @@
         android:layout_height="wrap_content" android:layout_marginTop="5dp"
         android:format24Hour="EEEE, dd MMMM yyyy" android:format12Hour="EEEE, dd MMMM yyyy"
         android:textColor="#FFFFFF" android:textSize="13sp"/>
+    <TextView android:id="@+id/widget_icon" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:text="？" android:textColor="#FFD54F"
+        android:textSize="25sp" android:layout_marginTop="5dp"/>
     <TextView android:id="@+id/widget_weather" android:layout_width="wrap_content"
         android:layout_height="wrap_content" android:layout_marginTop="10dp"
         android:text="--°C • Cuaca belum tersedia" android:textColor="#00C4EB" android:textSize="13sp"/>
