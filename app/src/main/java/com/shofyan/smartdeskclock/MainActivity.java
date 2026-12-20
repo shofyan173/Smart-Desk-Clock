@@ -88,7 +88,8 @@ public class MainActivity extends Activity {
         LinearLayout dayRow=new LinearLayout(this); dayRow.setGravity(Gravity.CENTER); dayRow.setPadding(dp(15),dp(9),dp(15),dp(9));
         dayRow.setBackground(rounded(Color.rgb(13,35,70),Color.rgb(0,145,225),24));
         dayRow.addView(text("◷  ",14,WHITE,true)); dayView=text("",15,WHITE,true); dayRow.addView(dayView);
-        card.addView(dayRow,new LinearLayout.LayoutParams(-2,dp(42))); root.addView(card,new LinearLayout.LayoutParams(-1,0,1));
+        card.addView(dayRow,new LinearLayout.LayoutParams(-2,dp(42)));
+        boolean landscape = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
         LinearLayout weather=new LinearLayout(this); weather.setOrientation(1); weather.setPadding(dp(16),dp(12),dp(16),dp(10));
         weather.setBackground(rounded(Color.rgb(8,24,48),Color.rgb(0,119,190),24));
         LinearLayout top=new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL);
@@ -99,7 +100,24 @@ public class MainActivity extends Activity {
         View line=new View(this);line.setBackgroundColor(Color.rgb(39,73,110));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.topMargin=dp(5);weather.addView(line,lp);
         LinearLayout stats=new LinearLayout(this);stats.setGravity(Gravity.CENTER_VERTICAL);placeView=text(city,13,accentColor,true);
         humidityView=text("Kelembapan --%",13,WHITE,false);stats.addView(placeView,new LinearLayout.LayoutParams(0,dp(32),1));stats.addView(humidityView);weather.addView(stats);
-        LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(-1,dp(116));wp.topMargin=dp(14);root.addView(weather,wp);
+        if (landscape) {
+            LinearLayout content = new LinearLayout(this);
+            content.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(-1, 0, 1);
+            contentParams.topMargin = dp(2);
+            root.addView(content, contentParams);
+            content.addView(card, new LinearLayout.LayoutParams(0, -1, 1));
+            LinearLayout.LayoutParams weatherParams = new LinearLayout.LayoutParams(dp(245), -1);
+            weatherParams.leftMargin = dp(14);
+            content.addView(weather, weatherParams);
+            weather.setGravity(Gravity.CENTER_VERTICAL);
+            weather.setPadding(dp(16), dp(18), dp(16), dp(18));
+        } else {
+            root.addView(card,new LinearLayout.LayoutParams(-1,0,1));
+            LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(-1,dp(116));
+            wp.topMargin=dp(14);
+            root.addView(weather,wp);
+        }
         LinearLayout footer=new LinearLayout(this);footer.setGravity(Gravity.CENTER);footer.setPadding(0,dp(10),0,0);
         footer.addView(text("◉  "+(clockMode==0?"DIGITAL":"ANALOG")+"     •     STYLE "+(digitalStyle+1)+"     •     LAYAR AKTIF",10,Color.rgb(132,180,211),true));
         root.addView(footer,new LinearLayout.LayoutParams(-1,dp(30)));setContentView(root);applyClockAppearance();
