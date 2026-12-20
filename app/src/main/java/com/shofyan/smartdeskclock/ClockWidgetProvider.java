@@ -18,6 +18,7 @@ public class ClockWidgetProvider extends AppWidgetProvider {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.clock_widget);
         views.setTextViewText(R.id.widget_time, new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date()));
         views.setTextViewText(R.id.widget_date, new SimpleDateFormat("EEEE, dd MMMM yyyy", new Locale("id", "ID")).format(new Date()));
+        views.setTextViewText(R.id.widget_icon, prefs.getString("widget_icon", "？"));
         views.setTextViewText(R.id.widget_weather, prefs.getString("widget_temp", "--°C") + "  •  " +
             prefs.getString("widget_condition", "Cuaca belum tersedia"));
         views.setTextViewText(R.id.widget_humidity, prefs.getString("widget_humidity", "Kelembapan --%"));
