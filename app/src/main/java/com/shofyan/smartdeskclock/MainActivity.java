@@ -30,7 +30,7 @@ public class MainActivity extends Activity {
     private final int BG = Color.rgb(3, 7, 13), CYAN = Color.rgb(0, 196, 235), WHITE = Color.WHITE;
     private final Handler handler = new Handler();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private TextView timeView, dateView, dayView, tempView, conditionView, placeView, humidityView;
+    private TextView timeView, dateView, dayView, tempView, conditionView, placeView, humidityView, weatherIconView;
     private LinearLayout centerLayout;
     private View analogView, sevenView;
     private String currentTime = "00:00:00";
@@ -93,7 +93,8 @@ public class MainActivity extends Activity {
         LinearLayout weather=new LinearLayout(this); weather.setOrientation(1); weather.setPadding(dp(16),dp(12),dp(16),dp(10));
         weather.setBackground(rounded(Color.rgb(8,24,48),Color.rgb(0,119,190),24));
         LinearLayout top=new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(text("☀",38,Color.rgb(255,205,54),true),new LinearLayout.LayoutParams(dp(58),dp(58)));
+        weatherIconView=text("☀",38,Color.rgb(255,205,54),true);
+        top.addView(weatherIconView,new LinearLayout.LayoutParams(dp(58),dp(58)));
         LinearLayout info=new LinearLayout(this);info.setOrientation(1);tempView=text("--°C",30,WHITE,true);
         conditionView=text("Memuat informasi cuaca…",12,Color.rgb(202,218,240),false);conditionView.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
         info.addView(tempView);info.addView(conditionView);top.addView(info,new LinearLayout.LayoutParams(0,-2,1));weather.addView(top);
@@ -178,10 +179,13 @@ public class MainActivity extends Activity {
                 JSONObject current = new JSONObject(out.toString("UTF-8")).getJSONObject("current");
                 final String temp = Math.round(current.getDouble("temperature_2m")) + "°C";
                 final String humidity = "  •  Kelembapan " + current.getInt("relative_humidity_2m") + "%  ";
-                final String condition = weatherText(current.getInt("weather_code"));
+                final int weatherCode = current.getInt("weather_code");
+                final String condition = weatherText(weatherCode);
+                final String weatherIcon = weatherIcon(weatherCode);
                 runOnUiThread(() -> {
                     tempView.setText(temp); humidityView.setText(humidity); conditionView.setText(condition); placeView.setText(city);
-                    preferences.edit().putString("widget_temp", temp).putString("widget_condition", condition)
+                    weatherIconView.setText(weatherIcon);
+                    preferences.edit().putString("widget_temp", temp).putString("widget_condition", condition).putString("widget_icon", weatherIcon)
                         .putString("widget_humidity", humidity).apply();
                     ClockWidgetProvider.updateAll(MainActivity.this);
                 });
@@ -191,10 +195,11 @@ public class MainActivity extends Activity {
                     (e.getMessage() == null ? "" : ": " + e.getMessage());
                 runOnUiThread(() -> {
                     conditionView.setText("Gagal cuaca: " + detail);
+                    weatherIconView.setText("？");
                     tempView.setText("--°C");
                     humidityView.setText("  •  Kelembapan --%  ");
                     preferences.edit().putString("widget_temp", "--°C")
-                        .putString("widget_condition", "Cuaca belum tersedia")
+                        .putString("widget_condition", "Cuaca belum tersedia").putString("widget_icon", "？")
                         .putString("widget_humidity", "Kelembapan --%").apply();
                     ClockWidgetProvider.updateAll(MainActivity.this);
                 });
@@ -206,15 +211,35 @@ public class MainActivity extends Activity {
         });
     }
 
+    // WMO weather interpretation codes returned by Open-Meteo.
     private String weatherText(int code) {
         if (code == 0) return "Cerah";
-        if (code <= 3) return "Berawan";
-        if (code <= 48) return "Berkabut";
-        if (code <= 67) return "Hujan";
-        if (code <= 77) return "Salju";
-        if (code <= 82) return "Hujan";
-        if (code <= 99) return "Badai";
-        return "Cuaca";
+        if (code == 1) return "Cerah berawan";
+        if (code == 2) return "Berawan sebagian";
+        if (code == 3) return "Berawan";
+        if (code == 45 || code == 48) return "Berkabut";
+        if (code >= 51 && code <= 57) return "Gerimis";
+        if (code >= 61 && code <= 67) return "Hujan";
+        if (code >= 71 && code <= 77) return "Salju";
+        if (code >= 80 && code <= 82) return "Hujan deras";
+        if (code == 85 || code == 86) return "Hujan salju";
+        if (code == 95 || code == 96 || code == 99) return "Badai petir";
+        return "Cuaca tidak diketahui";
+    }
+
+    private String weatherIcon(int code) {
+        if (code == 0) return "☀";
+        if (code == 1) return "🌤";
+        if (code == 2) return "⛅";
+        if (code == 3) return "☁";
+        if (code == 45 || code == 48) return "🌫";
+        if (code >= 51 && code <= 57) return "🌦";
+        if (code >= 61 && code <= 67) return "🌧";
+        if (code >= 71 && code <= 77) return "❄";
+        if (code >= 80 && code <= 82) return "🌧";
+        if (code == 85 || code == 86) return "🌨";
+        if (code == 95 || code == 96 || code == 99) return "⛈";
+        return "？";
     }
 
     private void showSettings() {
