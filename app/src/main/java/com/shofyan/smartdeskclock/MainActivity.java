@@ -200,62 +200,34 @@ public class MainActivity extends Activity {
     }
 
     private void showSettings() {
-        LinearLayout box = new LinearLayout(this);
-        box.setPadding(dp(22), dp(12), dp(22), dp(4));
-        box.setOrientation(LinearLayout.VERTICAL);
-        TextView sizeLabel = text("Ukuran angka jam: " + clockSize + " sp", 16, WHITE, false);
-        SeekBar sizeSeek = new SeekBar(this);
-        sizeSeek.setMax(140);
-        sizeSeek.setProgress(Math.max(0, Math.min(140, clockSize - 80)));
-        sizeSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar s, int p, boolean user) {
-                clockSize = 80 + p;
-                sizeLabel.setText("Ukuran angka jam: " + clockSize + " sp");
-                timeView.setTextSize(clockSize);
-                applyClockAppearance();
-                preferences.edit().putInt("clock_size", clockSize).commit();
-            }
-            public void onStartTrackingTouch(SeekBar s) {}
-            public void onStopTrackingTouch(SeekBar s) {}
+        LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(dp(20),dp(14),dp(20),dp(10));
+        box.setBackgroundColor(Color.rgb(5,13,31));
+        TextView heading=text("PERSONALISASI TAMPILAN",12,Color.rgb(0,196,235),true);
+        heading.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);box.addView(heading,new LinearLayout.LayoutParams(-1,dp(34)));
+        TextView sizeLabel=text("Ukuran jam  •  "+clockSize+" sp",14,WHITE,true);sizeLabel.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
+        SeekBar sizeSeek=new SeekBar(this);sizeSeek.setMax(140);sizeSeek.setProgress(Math.max(0,Math.min(140,clockSize-80)));
+        sizeSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar v,int p,boolean user){clockSize=80+p;sizeLabel.setText("Ukuran jam  •  "+clockSize+" sp");timeView.setTextSize(clockSize);applyClockAppearance();preferences.edit().putInt("clock_size",clockSize).apply();}
+            public void onStartTrackingTouch(SeekBar v){} public void onStopTrackingTouch(SeekBar v){}
         });
-        TextView brightnessLabel = text("Kecerahan layar: " + brightness + "%", 16, WHITE, false);
-        SeekBar brightnessSeek = new SeekBar(this);
-        brightnessSeek.setMax(100);
-        brightnessSeek.setProgress(brightness);
-        brightnessSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar s, int p, boolean user) {
-                brightness = Math.max(5, p);
-                brightnessLabel.setText("Kecerahan layar: " + brightness + "%");
-                setBrightness(brightness);
-                preferences.edit().putInt("brightness", brightness).apply();
-            }
-            public void onStartTrackingTouch(SeekBar s) {}
-            public void onStopTrackingTouch(SeekBar s) {}
+        TextView brightLabel=text("Kecerahan layar  •  "+brightness+"%",14,WHITE,true);brightLabel.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
+        SeekBar brightSeek=new SeekBar(this);brightSeek.setMax(100);brightSeek.setProgress(brightness);
+        brightSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar v,int p,boolean user){brightness=Math.max(5,p);brightLabel.setText("Kecerahan layar  •  "+brightness+"%");setBrightness(brightness);preferences.edit().putInt("brightness",brightness).apply();}
+            public void onStartTrackingTouch(SeekBar v){} public void onStopTrackingTouch(SeekBar v){}
         });
-        box.addView(sizeLabel); box.addView(sizeSeek);
-        box.addView(brightnessLabel); box.addView(brightnessSeek);
-        addSettingButton(box, "Jenis jam: " + (clockMode == 0 ? "Digital" : "Analog"), () ->
-            chooseOption("Jenis jam", new String[]{"Digital", "Analog"}, clockMode, value -> {
-                clockMode = value; preferences.edit().putInt("clock_mode", value).commit();
-                applyClockAppearance();
-            }));
-        addSettingButton(box, "Tampilan digital: " + digitalStyleName(), () ->
-            chooseOption("Tampilan jam digital", new String[]{"Modern", "Seven Segment", "Minimalis"}, digitalStyle, value -> {
-                digitalStyle = value; preferences.edit().putInt("digital_style", value).commit();
-                applyClockAppearance();
-            }));
-        addSettingButton(box, "Warna tema", () -> {
-            String[] names = {"Biru cyan", "Hijau neon", "Ungu", "Merah", "Oranye", "Putih"};
-            int[] colors = {Color.rgb(0,196,235), Color.rgb(0,230,118), Color.rgb(180,100,255),
-                Color.rgb(255,75,85), Color.rgb(255,165,0), Color.WHITE};
-            new AlertDialog.Builder(this).setTitle("Pilih warna tema").setItems(names, (d, which) -> {
-                accentColor = colors[which];
-                preferences.edit().putInt("accent_color", accentColor).commit();
-                applyClockAppearance();
-            }).show();
+        box.addView(sizeLabel);box.addView(sizeSeek);box.addView(brightLabel);box.addView(brightSeek);
+        View divider=new View(this);divider.setBackgroundColor(Color.rgb(36,65,99));LinearLayout.LayoutParams dpLine=new LinearLayout.LayoutParams(-1,dp(1));dpLine.topMargin=dp(10);dpLine.bottomMargin=dp(8);box.addView(divider,dpLine);
+        addSettingButton(box,"Jenis jam  ·  "+(clockMode==0?"Digital":"Analog"),()->chooseOption("Jenis jam",new String[]{"Digital","Analog"},clockMode,value->{clockMode=value;preferences.edit().putInt("clock_mode",value).apply();applyClockAppearance();}));
+        addSettingButton(box,"Gaya digital  ·  "+digitalStyleName(),()->chooseOption("Gaya jam digital",new String[]{"Modern Neon","Seven Segment","Minimalis"},digitalStyle,value->{digitalStyle=value;preferences.edit().putInt("digital_style",value).apply();applyClockAppearance();}));
+        addSettingButton(box,"Tema warna  ·  pilih aksen",()->{
+            String[] names={"Biru Cyan","Hijau Neon","Ungu","Merah","Oranye","Putih"};
+            int[] colors={Color.rgb(0,196,235),Color.rgb(0,230,118),Color.rgb(180,100,255),Color.rgb(255,75,85),Color.rgb(255,165,0),Color.WHITE};
+            new AlertDialog.Builder(this).setTitle("Tema warna").setItems(names,(d,w)->{accentColor=colors[w];preferences.edit().putInt("accent_color",accentColor).apply();applyClockAppearance();}).show();
         });
-        new AlertDialog.Builder(this).setTitle("Pengaturan jam").setView(box)
-            .setPositiveButton("Selesai", (d,w) -> enterImmersive()).show();
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("PENGATURAN JAM").setView(box).setPositiveButton("SIMPAN", (d,w)->enterImmersive()).create();
+        dialog.setOnShowListener(d->{dialog.getWindow().setBackgroundDrawableResource(android.R.color.black);dialog.getButton(-1).setTextColor(Color.rgb(0,196,235));});
+        dialog.show();dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.rgb(5,13,31)));
     }
 
     private interface ChoiceAction { void onChoice(int value); }
